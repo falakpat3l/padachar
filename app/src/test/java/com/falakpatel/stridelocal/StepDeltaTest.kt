@@ -18,6 +18,18 @@ class StepDeltaTest {
     @Test fun resetWithoutBootCount() = assertEquals(50L, StepDelta.compute(9_000, -1, 50, -1))
     @Test fun implausibleJumpIgnored() = assertEquals(0L, StepDelta.compute(0, 7, 5_000_000, 7))
 
+    @Test fun lateReadingIsNotARestart() {
+        // The app screen saved 50,120 at time 2,000; the service then hands over 50,100 from time 1,500.
+        assertEquals(true, StepDelta.isLate(50_120, 7, 2_000, 50_100, 7, 1_500))
+        // A newer reading, a restart of the phone and a counter that went back to 0 are not late ones.
+        assertEquals(false, StepDelta.isLate(50_120, 7, 2_000, 50_150, 7, 2_500))
+        assertEquals(false, StepDelta.isLate(50_120, 7, 2_000, 50_100, 8, 1_500))
+        assertEquals(false, StepDelta.isLate(50_120, 7, 2_000, 12, 7, 1_500))
+        assertEquals(false, StepDelta.isLate(900, 7, 2_000, 12, 7, 1_500))
+        assertEquals(false, StepDelta.isLate(50_120, 7, 2_000, 50_100, 7, 2_500))
+        assertEquals(false, StepDelta.isLate(null, -1, 0, 50_100, 7, 1_500))
+    }
+
     @Test fun cadenceFromSteadyWalking() {
         val c = CadenceEstimator()
         var t = 0L

@@ -36,6 +36,18 @@ object StepDelta {
         val delta = if (rebooted) counter else counter - prevCounter
         return if (delta in 0..MAX_PLAUSIBLE_DELTA) delta else 0
     }
+
+    /** A late reading is at most this many steps behind the one already saved. */
+    private const val MAX_LATE_STEPS = 5_000L
+
+    /**
+     * True when this reading is an older one arriving late: the app screen or the midnight refresh
+     * already saved a newer value. It is a little lower and not newer than the saved one. Without this
+     * check it would look like a counter that restarted, and all its steps would be added again.
+     */
+    fun isLate(prevCounter: Long?, prevBoot: Int, prevMs: Long, counter: Long, boot: Int, readMs: Long): Boolean =
+        prevCounter != null && prevBoot == boot && counter < prevCounter &&
+            prevCounter - counter <= MAX_LATE_STEPS && counter > prevCounter - counter && readMs <= prevMs
 }
 
 /**

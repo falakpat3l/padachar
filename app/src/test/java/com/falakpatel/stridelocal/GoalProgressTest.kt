@@ -41,4 +41,16 @@ class GoalProgressTest {
         assertEquals("Goal reached on 1 day.", GoalProgress.daysReachedText(listOf(8_000, 3_000), 8_000))
         assertEquals("Goal reached on 3 days.", GoalProgress.daysReachedText(listOf(8_000, 9_000, 12_000, 10), 8_000))
     }
+
+    @Test fun daysInARow() {
+        val hit = 8_000L to 8_000
+        val miss = 3_000L to 8_000
+        assertEquals(0, GoalProgress.daysInARow(emptyList()))
+        assertEquals(3, GoalProgress.daysInARow(listOf(miss, hit, hit, hit)))
+        assertEquals(2, GoalProgress.daysInARow(listOf(miss, hit, hit, miss))) // today is not over yet
+        assertEquals(0, GoalProgress.daysInARow(listOf(hit, hit, miss, miss)))
+        assertEquals(2, GoalProgress.daysInARow(listOf(6_000L to 6_000, hit))) // each day against its own goal
+        assertEquals("", GoalProgress.inARowText(1))
+        assertEquals("4 days in a row", GoalProgress.inARowText(4))
+    }
 }

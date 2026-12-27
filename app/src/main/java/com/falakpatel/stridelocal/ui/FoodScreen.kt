@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -41,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.falakpatel.stridelocal.data.Dish
@@ -65,12 +69,13 @@ private fun newEntry(name: String, servings: Double, kcal: Double, p: Double, c:
  * balance: eaten vs burned (BMR for the whole day + active kcal from walking).
  * Photo recognition will plug into this same log in a later version.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun FoodScreen(state: MainUiState) {
     val app = LocalContext.current.strideApp
     val repo = app.stepRepository
     val entries by remember { repo.observeFoodToday() }.collectAsStateWithLifecycle(emptyList())
+    val recent by remember { repo.observeRecentFoods(6) }.collectAsStateWithLifecycle(emptyList())
     var query by rememberSaveable { mutableStateOf("") }
     var picked by remember { mutableStateOf<Dish?>(null) }
     var custom by remember { mutableStateOf(false) }
@@ -110,6 +115,31 @@ fun FoodScreen(state: MainUiState) {
                         }
                         IconButton(onClick = { app.appScope.launch { repo.deleteFood(e.id); refreshWidgets(app) } }) {
                             Icon(Icons.Filled.Delete, "Remove", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+            // Foods logged before, with their amount: one tap logs the same again for today.
+            if (query.isBlank() && recent.isNotEmpty()) {
+                item {
+                    Column(Modifier.fillMaxWidth()) {
+                        Text("Add again", style = MaterialTheme.typography.titleSmall)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            recent.forEach { e ->
+                                AssistChip(
+                                    onClick = {
+                                        val now = System.currentTimeMillis()
+                                        val again = e.copy(id = 0, epochDay = DayClock.epochDay(now), timeMs = now)
+                                        app.appScope.launch { repo.addFood(again); refreshWidgets(app) }
+                                    },
+                                    label = {
+                                        Text(
+                                            e.name + if (e.servings != 1.0) " x ${fmt(e.servings, 1)}" else "",
+                                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                        )
+                                    },
+                                )
+                            }
                         }
                     }
                 }

@@ -36,6 +36,7 @@ object StepEngine {
         val repo = ctx.strideApp.stepRepository
         val s = repo.loadState()
         val boot = bootCount(ctx)
+        if (StepDelta.isLate(s.lastCounter.takeIf { it >= 0 }, s.bootCount, s.lastSyncMs, counter, boot, wallMs)) return@withLock 0L
         val delta = StepDelta.compute(s.lastCounter.takeIf { it >= 0 }, s.bootCount, counter, boot)
         val rows = if (delta > 0) addToDays(ctx, delta, s.lastSyncMs, wallMs) else emptyList()
         repo.save(TrackerState(lastCounter = counter, bootCount = boot, lastSyncMs = wallMs), rows)

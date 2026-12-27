@@ -32,7 +32,7 @@ object Csv {
     }
 
     private fun startsRecord(line: String) =
-        line.startsWith("#") || (line.length >= 2 && line[1] == ',' && line[0] in "PDF")
+        line.startsWith("#") || (line.length >= 2 && line[1] == ',' && line[0] in "PDFC")
 
     fun split(line: String): List<String> {
         val out = mutableListOf<String>()

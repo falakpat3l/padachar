@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0-alpha
+- Food: "Add again" shows the last six foods you logged, with their amount. One tap logs the same again, so a custom food is typed only once
+- Home: "5 days in a row" shows under the step count when you reach your goal on two or more days running. Earlier days are measured against the goal you had then
+- Fixed a rare case where one late sensor reading could look like a restarted phone and add thousands of steps by mistake
+- Restore checks every value: a damaged or edited backup with an impossible date, a negative count or a broken number skips that line, instead of breaking the Settings screen
+- Restore: a damaged food line no longer hides the first day of the cycle log after it
+
 ## 0.8.1-alpha
 - Running now shows on the Activity tab for short or interrupted runs. Running is told from walking by how fast the steps come (a pace of 145 steps a minute or more), not by counting 145 steps inside one clock minute, so a jog that starts halfway through a minute counts
 

@@ -2,7 +2,13 @@ package com.falakpatel.stridelocal
 
 import com.falakpatel.stridelocal.data.Csv
 import com.falakpatel.stridelocal.data.DailySteps
+import com.falakpatel.stridelocal.data.FoodEntry
 import com.falakpatel.stridelocal.data.IndianDishes
+import com.falakpatel.stridelocal.data.UserProfile
+import com.falakpatel.stridelocal.data.isSaneDate
+import com.falakpatel.stridelocal.data.isSaneDay
+import com.falakpatel.stridelocal.data.isSaneFood
+import com.falakpatel.stridelocal.data.isSaneProfile
 import com.falakpatel.stridelocal.data.mergeRestoredDay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -48,6 +54,30 @@ class FoodAndBackupTest {
         assertEquals(300L, merged.runSteps)
         assertEquals(null, mergeRestoredDay(merged, backup)) // restoring twice changes nothing
         assertEquals(backup, mergeRestoredDay(null, backup))
+    }
+
+    @Test fun damagedFoodLineDoesNotSwallowTheCycleLog() {
+        val lines = listOf("F,1,2,\"broken,1.0", "C,20700,3,1")
+        assertEquals(lines, Csv.records(lines))
+    }
+
+    @Test fun impossibleValuesInABackupAreRefused() {
+        val today = 20_800L
+        val day = DailySteps(20_799, steps = 9_000, distanceKm = 6.3, activeKcal = 300.0, walkMin = 80)
+        assertTrue(isSaneDay(day, today))
+        assertEquals(false, isSaneDay(day.copy(epochDay = Long.MAX_VALUE), today))
+        assertEquals(false, isSaneDay(day.copy(steps = -5), today))
+        assertEquals(false, isSaneDay(day.copy(distanceKm = Double.NaN), today))
+        assertEquals(false, isSaneDay(day.copy(activeKcal = Double.POSITIVE_INFINITY), today))
+        assertEquals(false, isSaneDay(day.copy(goal = 0), today))
+        assertEquals(false, isSaneDate(3, today))
+        val food = FoodEntry(0, 20_799, 1_797_000_000_000, "Poha", 1.5, 375.0, 7.0, 60.0, 9.0)
+        assertTrue(isSaneFood(food, today))
+        assertEquals(false, isSaneFood(food.copy(kcal = Double.NaN), today))
+        assertEquals(false, isSaneFood(food.copy(name = " "), today))
+        assertTrue(isSaneProfile(UserProfile()))
+        assertEquals(false, isSaneProfile(UserProfile(weightKg = Double.NaN)))
+        assertEquals(false, isSaneProfile(UserProfile(dailyGoal = 0)))
     }
 
     @Test fun dishNamesUniqueAndSane() {

@@ -26,6 +26,7 @@ class StepRepository(private val dao: StepDao) {
     suspend fun addFood(entry: FoodEntry) = dao.insertFood(entry)
     suspend fun deleteFood(id: Long) = dao.deleteFood(id)
     suspend fun hasFood(timeMs: Long, name: String): Boolean = dao.countFood(timeMs, name) > 0
+    fun observeRecentFoods(limit: Int): Flow<List<FoodEntry>> = dao.observeRecentFoods(limit)
     fun observeAll(): Flow<List<DailySteps>> = dao.observeAll()
 
     /** Bumped by [checkDay] so every open screen looks at the date again. */

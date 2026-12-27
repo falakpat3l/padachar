@@ -213,6 +213,7 @@ private fun TodayCard(today: DailySteps, profile: UserProfile, eatenKcal: Double
                 Text(GoalProgress.overText(today.steps, goal, loc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        InARow(today, goal)
         Spacer(Modifier.height(16.dp))
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             GoalLine(
@@ -224,6 +225,19 @@ private fun TodayCard(today: DailySteps, profile: UserProfile, eatenKcal: Double
             GoalLine(R.drawable.ic_burn, c3, g.burned, String.format(loc, "%.0f of %.0f kcal burned", today.activeKcal, g.burnGoalKcal))
             GoalLine(R.drawable.ic_eat, c4, g.eaten, String.format(loc, "%.0f of %.0f kcal eaten", eatenKcal, g.eatTargetKcal))
         }
+    }
+}
+
+/** "5 days in a row": how long the step goal has been reached every day. Nothing for fewer than two. */
+@Composable
+private fun InARow(today: DailySteps, goal: Int) {
+    val repo = LocalContext.current.strideApp.stepRepository
+    val days by remember { repo.observeHistory(366) }.collectAsStateWithLifecycle(emptyList())
+    // Earlier days keep the goal they had, so changing the goal does not rewrite the past.
+    val past = days.filter { it.epochDay < today.epochDay }.map { it.steps to it.goal }
+    val text = GoalProgress.inARowText(GoalProgress.daysInARow(past + (today.steps to goal)))
+    if (text.isNotEmpty()) {
+        Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
     }
 }
 

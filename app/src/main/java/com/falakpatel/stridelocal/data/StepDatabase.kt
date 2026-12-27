@@ -108,6 +108,10 @@ abstract class StepDao {
     @Query("SELECT * FROM food_entries WHERE epochDay = :day ORDER BY timeMs DESC")
     abstract fun observeFood(day: Long): Flow<List<FoodEntry>>
 
+    /** The latest entry of each food and amount, newest first: the "Add again" list. */
+    @Query("SELECT * FROM food_entries WHERE id IN (SELECT MAX(id) FROM food_entries GROUP BY name, servings) ORDER BY timeMs DESC LIMIT :limit")
+    abstract fun observeRecentFoods(limit: Int): Flow<List<FoodEntry>>
+
     @Query("SELECT * FROM food_entries ORDER BY timeMs")
     abstract suspend fun allFood(): List<FoodEntry>
 

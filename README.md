@@ -16,7 +16,7 @@
 - Walking vs running minutes
 - A check mark and "Goal reached" when you hit your daily step goal, on Home and the widget
 - Week, month and year charts with daily averages; days that reached the goal stand out
-- Food log with common Indian dishes, eaten vs burned, optional daily food goal
+- Food log with common Indian dishes, one tap to add a food again, eaten vs burned, optional daily food goal
 - Home screen widget (1x1 to 2x2): shows steps, distance or calorie deficit, your pick
 - Optional move reminder, 7 am to 9 pm, and a once-a-day "Daily goal reached" notification
 - Backup to a file, import from Google Fit (Health Connect)

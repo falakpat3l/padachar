@@ -6,6 +6,7 @@ import com.falakpatel.stridelocal.health.CycleDay
 import com.falakpatel.stridelocal.health.CycleLog
 import com.falakpatel.stridelocal.health.Sex
 import com.falakpatel.stridelocal.health.Symptom
+import com.falakpatel.stridelocal.sensor.DayClock
 import com.falakpatel.stridelocal.sensor.StepEngine
 import com.falakpatel.stridelocal.strideApp
 import kotlinx.coroutines.Dispatchers
@@ -74,12 +75,12 @@ object Backup {
             runCatching {
                 when (f[0]) {
                     "P" -> {
-                        app.userPreferences.save(
-                            UserProfile(
-                                f[1].toDouble(), f[2].toDouble(), f[3].toInt(), Sex.valueOf(f[4]), f[5].toInt(), f[6].toDoubleOrNull(), true,
-                                foodGoalKcal = f.getOrNull(8)?.toIntOrNull() ?: 0, // older backups have no food goal
-                            ),
+                        val profile = UserProfile(
+                            f[1].toDouble(), f[2].toDouble(), f[3].toInt(), Sex.valueOf(f[4]), f[5].toInt(), f[6].toDoubleOrNull(), true,
+                            foodGoalKcal = f.getOrNull(8)?.toIntOrNull() ?: 0, // older backups have no food goal
                         )
+                        require(isSaneProfile(profile))
+                        app.userPreferences.save(profile)
                         app.userPreferences.saveAccent(f[7].toInt())
                     }
                     "D" -> {
@@ -89,6 +90,7 @@ object Backup {
                             runMin = f.getOrNull(7)?.toIntOrNull() ?: 0,
                             runSteps = f.getOrNull(8)?.toLongOrNull() ?: 0,
                         )
+                        require(isSaneDay(row, DayClock.today()))
                         // Under the step lock, so steps counted live during the restore are kept.
                         val raised = StepEngine.withWriteLock {
                             val merged = mergeRestoredDay(repo.getDay(row.epochDay), row)
@@ -97,16 +99,17 @@ object Backup {
                         }
                         if (raised) changed++
                     }
-                    "C" -> CycleLog.parseDay("${f[1]}:${f[2]}:${f[3]}")?.let { cycle += it }
+                    "C" -> CycleLog.parseDay("${f[1]}:${f[2]}:${f[3]}")?.takeIf { isSaneDate(it.epochDay, DayClock.today()) }?.let { cycle += it }
                     "F" -> {
                         val e = FoodEntry(0, f[1].toLong(), f[2].toLong(), f[3], f[4].toDouble(), f[5].toDouble(), f[6].toDouble(), f[7].toDouble(), f[8].toDouble())
+                        require(isSaneFood(e, DayClock.today()))
                         if (!repo.hasFood(e.timeMs, e.name)) {
                             repo.addFood(e)
                             changed++
                         }
                     }
                 }
-            } // a damaged line is skipped instead of stopping the whole restore
+            } // a damaged line, or one with impossible values, is skipped instead of stopping the whole restore
         }
         if (cycle.isNotEmpty()) {
             val added = app.userPreferences.addMissingCycleDays(cycle)
@@ -160,3 +163,27 @@ internal fun mergeRestoredDay(old: DailySteps?, restored: DailySteps): DailyStep
     )
     return merged.takeIf { it != old }
 }
+
+// Checks for values from a backup file. A damaged or edited file could hold a date far in the future,
+// a negative count or "NaN", which would break the screens that show it. Pure Kotlin, unit tested.
+
+/** 1 January 2000, long before any phone counted steps. */
+private const val FIRST_DAY = 10_957L
+
+private fun isAmount(v: Double, max: Double): Boolean = v in 0.0..max // false for NaN too
+
+internal fun isSaneDate(epochDay: Long, today: Long): Boolean = epochDay in FIRST_DAY..today + 1
+
+internal fun isSaneDay(d: DailySteps, today: Long): Boolean =
+    isSaneDate(d.epochDay, today) && d.steps in 0..1_000_000L && d.runSteps in 0..1_000_000L &&
+        isAmount(d.distanceKm, 2_000.0) && isAmount(d.activeKcal, 100_000.0) && d.goal in 1..1_000_000 &&
+        d.walkMin in 0..1_500 && d.runMin in 0..1_500
+
+internal fun isSaneFood(e: FoodEntry, today: Long): Boolean =
+    isSaneDate(e.epochDay, today) && e.timeMs > 0 && e.name.isNotBlank() && isAmount(e.servings, 1_000.0) &&
+        listOf(e.kcal, e.proteinG, e.carbsG, e.fatG).all { isAmount(it, 100_000.0) }
+
+/** The same limits as the profile form, so a restored profile is always one the form would accept. */
+internal fun isSaneProfile(p: UserProfile): Boolean =
+    p.weightKg in 20.0..300.0 && p.heightCm in 100.0..250.0 && p.ageYears in 10..100 && p.dailyGoal in 500..100_000 &&
+        (p.strideOverrideM == null || p.strideOverrideM in 0.3..1.5) && (p.foodGoalKcal == 0 || p.foodGoalKcal in 500..6_000)

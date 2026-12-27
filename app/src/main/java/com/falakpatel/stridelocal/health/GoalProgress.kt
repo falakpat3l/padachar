@@ -26,6 +26,21 @@ object GoalProgress {
         else -> String.format(locale, "+%,d over your goal", steps - goal)
     }
 
+    /**
+     * Days in a row the goal was reached, counting back from today. [days] is oldest first and ends
+     * today, each as (steps, goal of that day). Today only counts once it is reached: until then the
+     * row still stands at yesterday, so it does not look broken in the morning.
+     */
+    fun daysInARow(days: List<Pair<Long, Int>>): Int {
+        if (days.isEmpty()) return 0
+        val before = days.dropLast(1).takeLastWhile { (steps, goal) -> reached(steps, goal) }.size
+        val (steps, goal) = days.last()
+        return if (reached(steps, goal)) before + 1 else before
+    }
+
+    /** "5 days in a row", or "" for fewer than two. */
+    fun inARowText(n: Int): String = if (n < 2) "" else "$n days in a row"
+
     /** For the chart caption: "Goal reached on 3 days." or "" when no day reached it. */
     fun daysReachedText(steps: List<Long>, goal: Int): String =
         when (val n = steps.count { reached(it, goal) }) {
